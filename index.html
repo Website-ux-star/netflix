@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netflix Clone | Player & Catalog</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --netflix-red: #e50914;
+            --dark-bg: #141414;
+            --text-light: #e5e5e5;
+            --text-dark: #8c8c8c;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+        body { background-color: var(--dark-bg); color: white; overflow-x: hidden; }
+
+        /* --- Header & Navigation --- */
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 4%; background: linear-gradient(to bottom, rgba(0,0,0,0.9) 10%, rgba(0,0,0,0));
+            position: fixed; width: 100%; z-index: 100; transition: background 0.3s ease;
+        }
+        header.scrolled { background: var(--dark-bg); box-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+        
+        .left-nav { display: flex; align-items: center; gap: 30px; }
+        .menu-icon { font-size: 24px; cursor: pointer; transition: color 0.2s; }
+        .menu-icon:hover { color: var(--text-dark); }
+        .logo { color: var(--netflix-red); letter-spacing: 1px; font-size: 32px; font-weight: 900; }
+
+        .right-nav { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; }
+        
+        /* Search and Genre Dropdown */
+        .filter-group { display: flex; align-items: center; gap: 10px; }
+        
+        .genre-select {
+            background: rgba(0,0,0,0.75); border: 1px solid rgba(255,255,255,0.3);
+            color: white; padding: 8px 10px; outline: none; border-radius: 4px; cursor: pointer;
+        }
+        .genre-select option { background: var(--dark-bg); color: white; }
+
+        .search-container { position: relative; display: flex; align-items: center; }
+        .search-container i { position: absolute; left: 10px; color: var(--text-dark); font-size: 14px; }
+        .search-bar {
+            background: rgba(0,0,0,0.75); border: 1px solid rgba(255,255,255,0.3);
+            color: white; padding: 8px 10px 8px 30px; outline: none; border-radius: 4px;
+            width: 200px; transition: border-color 0.3s;
+        }
+        .search-bar:focus { border-color: white; }
+        
+        .signup-btn {
+            background-color: var(--netflix-red); color: white; border: none;
+            padding: 8px 16px; border-radius: 4px; font-weight: bold; cursor: pointer;
+        }
+        .signup-btn:hover { background-color: #f40612; }
+
+        /* --- Sidebar Menu --- */
+        .sidebar {
+            position: fixed; left: -300px; top: 0; width: 300px; height: 100%;
+            background: rgba(0, 0, 0, 0.95); backdrop-filter: blur(10px);
+            transition: 0.3s ease-in-out; padding-top: 20px; z-index: 200; border-right: 1px solid #333;
+        }
+        .sidebar.active { left: 0; }
+        
+        .sidebar-header { display: flex; align-items: center; padding: 0 20px 20px; border-bottom: 1px solid #333; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 4px; background: #333; margin-right: 15px; }
+        
+        .sidebar ul { list-style: none; padding: 20px; }
+        .sidebar ul li { padding: 12px 0; }
+        .sidebar ul li a { color: var(--text-dark); text-decoration: none; font-size: 16px; display: flex; align-items: center; gap: 15px; transition: 0.2s; }
+        .sidebar ul li a:hover { color: white; padding-left: 5px; }
+        .close-btn { position: absolute; top: 20px; right: 20px; font-size: 30px; cursor: pointer; color: var(--text-dark); }
+        .close-btn:hover { color: white; }
+
+        /* --- Sign Up Modal --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 500; display: none;
+            justify-content: center; align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        
+        .modal-content {
+            background: rgba(0,0,0,0.9); border: 1px solid #333; padding: 40px;
+            border-radius: 8px; width: 100%; max-width: 400px; position: relative;
+        }
+        .modal-content h2 { margin-bottom: 20px; font-size: 24px; }
+        .modal-close { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #888; }
+        .modal-close:hover { color: white; }
+        
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; color: var(--text-dark); }
+        .form-group input {
+            width: 100%; padding: 12px; background: #333; border: none;
+            color: white; border-radius: 4px; outline: none;
+        }
+        .form-group input:focus { background: #444; }
+        
+        .submit-btn {
+            width: 100%; padding: 12px; background: var(--netflix-red);
+            color: white; border: none; border-radius: 4px; font-size: 16px;
+            font-weight: bold; cursor: pointer; margin-top: 10px;
+        }
+        .submit-btn:hover { background: #f40612; }
+        .error-msg { color: var(--netflix-red); font-size: 13px; margin-top: 5px; display: none; }
+
+        /* --- Hero Banner --- */
+        .hero {
+            height: 70vh; background-image: linear-gradient(to top, var(--dark-bg) 0%, rgba(20,20,20,0) 100%), url('https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?auto=format&fit=crop&q=80&w=1920');
+            background-size: cover; background-position: center; display: flex; align-items: center; padding: 0 4%;
+        }
+        .hero-title { font-size: 3.5rem; font-weight: 900; margin-bottom: 15px; text-shadow: 2px 2px 4px rgba(0,0,0,0.6); }
+        .btn-play {
+            background: white; color: black; padding: 10px 25px; font-size: 1.1rem;
+            font-weight: bold; border-radius: 4px; border: none; cursor: pointer;
+            display: flex; align-items: center; gap: 10px; transition: opacity 0.2s;
+        }
+        .btn-play:hover { opacity: 0.8; }
+
+        /* --- Main Content Grid --- */
+        .content-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 15px; padding: 30px 4% 60px;
+        }
+
+        .content-card {
+            height: 130px; background-size: cover; background-position: center;
+            border-radius: 4px; cursor: pointer; position: relative; overflow: hidden;
+            transition: transform 0.3s; box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+        .content-card:hover { transform: scale(1.08); z-index: 10; box-shadow: 0 10px 20px rgba(0,0,0,0.8); }
+        .content-card.hidden { display: none; } 
+
+        .overlay {
+            background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 100%);
+            height: 100%; width: 100%; display: flex; flex-direction: column;
+            justify-content: flex-end; padding: 15px;
+        }
+        .content-card h3 { font-size: 1rem; text-shadow: 1px 1px 3px black; z-index: 2; }
+        .card-genre { font-size: 0.75rem; color: #aaa; z-index: 2; margin-top: 5px;}
+        .play-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.5); font-size: 40px; color: white; opacity: 0; transition: all 0.3s ease; text-shadow: 0 0 10px rgba(0,0,0,0.5); z-index: 2; }
+        .content-card:hover .play-icon { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+        /* --- Fullscreen Video Player Overlay --- */
+        .video-player-view {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: black; z-index: 9999; display: none;
+            flex-direction: column; justify-content: space-between;
+        }
+        .video-player-view.active { display: flex; }
+        
+        .player-top { padding: 30px; display: flex; align-items: center; gap: 20px; z-index: 10; background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent); }
+        .player-back { font-size: 30px; color: white; cursor: pointer; transition: transform 0.2s; }
+        .player-back:hover { transform: scale(1.1); }
+        .player-video-title { font-size: 24px; font-weight: bold; }
+
+        .spinner-container { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; }
+        .netflix-spinner {
+            width: 80px; height: 80px; border: 5px solid rgba(229, 9, 20, 0.2);
+            border-top-color: var(--netflix-red); border-radius: 50%;
+            animation: spin 1s infinite linear; margin-bottom: 15px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .loading-text { font-size: 18px; color: #aaa; font-weight: bold; letter-spacing: 1px; }
+
+        .player-bottom { padding: 20px 4%; background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); z-index: 10; }
+        .progress-container { width: 100%; height: 5px; background: #333; margin-bottom: 15px; cursor: pointer; border-radius: 3px; }
+        .progress-filled { width: 0%; height: 100%; background: var(--netflix-red); border-radius: 3px; }
+        .controls-row { display: flex; justify-content: space-between; align-items: center; font-size: 20px; color: white; }
+        .controls-left, .controls-right { display: flex; gap: 25px; align-items: center; }
+        .controls-row i { cursor: pointer; transition: color 0.2s; }
+        .controls-row i:hover { color: #aaa; }
+
+    </style>
+</head>
+<body>
+
+    <!-- Video Player Screen -->
+    <div class="video-player-view" id="videoPlayer">
+        <div class="player-top">
+            <i class="fas fa-arrow-left player-back" onclick="closeVideo()"></i>
+            <div class="player-video-title" id="nowPlayingTitle">Movie Title</div>
+        </div>
+        
+        <div class="spinner-container">
+            <div class="netflix-spinner"></div>
+            <div class="loading-text">Loading...</div>
+        </div>
+
+        <div class="player-bottom">
+            <div class="progress-container"><div class="progress-filled"></div></div>
+            <div class="controls-row">
+                <div class="controls-left">
+                    <i class="fas fa-play"></i>
+                    <i class="fas fa-backward"></i>
+                    <i class="fas fa-forward"></i>
+                    <i class="fas fa-volume-up"></i>
+                </div>
+                <div class="controls-right">
+                    <i class="fas fa-closed-captioning"></i>
+                    <i class="fas fa-expand"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Menu -->
+    <nav class="sidebar" id="sidebar">
+        <div class="close-btn" onclick="toggleMenu()">×</div>
+        <div class="sidebar-header">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/0/0b/Netflix-avatar.png" alt="User" class="user-avatar">
+            <div>
+                <h3 id="sidebar-username" style="color: white; font-size: 16px;">Guest User</h3>
+                <span style="color: var(--text-dark); font-size: 12px;">Switch Profiles</span>
+            </div>
+        </div>
+        <ul>
+            <li><a href="#"><i class="fas fa-history"></i> History</a></li>
+            <li><a href="#"><i class="fas fa-heart"></i> Favorites</a></li>
+            <li><a href="#"><i class="fas fa-cog"></i> Settings</a></li>
+            <li><a href="#"><i class="fas fa-headset"></i> Customer Support</a></li>
+        </ul>
+    </nav>
+
+    <!-- Sign Up Modal -->
+    <div class="modal-overlay" id="signupModal">
+        <div class="modal-content">
+            <div class="modal-close" onclick="closeModal()">×</div>
+            <h2>Sign Up</h2>
+            <form id="signupForm">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="usernameInput" placeholder="Enter your username" required>
+                </div>
+                <div class="form-group">
+                    <label>Email address</label>
+                    <input type="email" id="emailInput" placeholder="example@gmail.com" required>
+                    <div id="emailError" class="error-msg">Email must end with @gmail.com</div>
+                </div>
+                <button type="submit" class="submit-btn">Register</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Header Section -->
+    <header id="navbar">
+        <div class="left-nav">
+            <div class="menu-icon" onclick="toggleMenu()"><i class="fas fa-bars"></i></div>
+            <h1 class="logo">NETFLIX</h1>
+        </div>
+        
+        <div class="right-nav">
+            <div class="filter-group">
+                <select id="genreSelect" class="genre-select">
+                    <option value="all">All Genres</option>
+                    <option value="action">Action</option>
+                    <option value="adventure">Adventure</option>
+                    <option value="anime">Anime</option>
+                    <option value="comedy">Comedy</option>
+                    <option value="fantasy">Fantasy</option>
+                    <option value="kdrama">K-Drama</option>
+                    <option value="sci-fi">Sci-Fi</option>
+                    <option value="thriller">Thriller</option>
+                </select>
+
+                <div class="search-container">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Search titles..." class="search-bar">
+                </div>
+            </div>
+            
+            <button id="header-user-btn" class="signup-btn" onclick="openModal()">Sign Up</button>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div style="margin-top: 50px;">
+            <h1 class="hero-title">Stranger Worlds</h1>
+            <button class="btn-play" onclick="playVideo('Stranger Worlds')"><i class="fas fa-play"></i> Watch Now</button>
+        </div>
+    </section>
+
+    <!-- Main Content Grid -->
+    <main>
+        <div class="content-grid" id="contentGrid">
+            
+            <!-- Anime -->
+            <div class="content-card" data-title="attack on titan" data-genre="anime action adventure thriller" style="background-image: url('https://images.unsplash.com/photo-1578632767115-351597cf2477?w=500');" onclick="playVideo('Attack on Titan')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Attack on Titan</h3><span class="card-genre">Anime • Action</span></div>
+            </div>
+            <div class="content-card" data-title="one piece" data-genre="anime adventure comedy" style="background-image: url('https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=500');" onclick="playVideo('One Piece')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>One Piece</h3><span class="card-genre">Anime • Adventure</span></div>
+            </div>
+            <div class="content-card" data-title="demon slayer" data-genre="anime action fantasy" style="background-image: url('https://images.unsplash.com/photo-1613376023733-f51270b213b1?w=500');" onclick="playVideo('Demon Slayer')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Demon Slayer</h3><span class="card-genre">Anime • Fantasy</span></div>
+            </div>
+            <div class="content-card" data-title="death note" data-genre="anime thriller" style="background-image: url('https://images.unsplash.com/photo-1606312619070-d48b4c652a52?w=500');" onclick="playVideo('Death Note')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Death Note</h3><span class="card-genre">Anime • Thriller</span></div>
+            </div>
+            <div class="content-card" data-title="jujutsu kaisen" data-genre="anime action fantasy" style="background-image: url('https://images.unsplash.com/photo-1560930950-5cc20e80e392?w=500');" onclick="playVideo('Jujutsu Kaisen')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Jujutsu Kaisen</h3><span class="card-genre">Anime • Action</span></div>
+            </div>
+            <div class="content-card" data-title="spirited away" data-genre="anime fantasy adventure" style="background-image: url('https://images.unsplash.com/photo-1528164344705-47542687000d?w=500');" onclick="playVideo('Spirited Away')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Spirited Away</h3><span class="card-genre">Anime • Fantasy</span></div>
+            </div>
+
+            <!-- K-Drama -->
+            <div class="content-card" data-title="squid game" data-genre="kdrama action thriller" style="background-image: url('https://images.unsplash.com/photo-1593789382576-54f489cea51e?w=500');" onclick="playVideo('Squid Game')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Squid Game</h3><span class="card-genre">K-Drama • Thriller</span></div>
+            </div>
+            <div class="content-card" data-title="crash landing on you" data-genre="kdrama comedy" style="background-image: url('https://images.unsplash.com/photo-1580327332925-a10e6cb11baa?w=500');" onclick="playVideo('Crash Landing on You')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Crash Landing on You</h3><span class="card-genre">K-Drama • Comedy</span></div>
+            </div>
+            <div class="content-card" data-title="goblin" data-genre="kdrama fantasy" style="background-image: url('https://images.unsplash.com/photo-1517154421773-0529f29ea451?w=500');" onclick="playVideo('Goblin')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Goblin</h3><span class="card-genre">K-Drama • Fantasy</span></div>
+            </div>
+            <div class="content-card" data-title="vincenzo" data-genre="kdrama action comedy" style="background-image: url('https://images.unsplash.com/photo-1506461883276-594543d0e225?w=500');" onclick="playVideo('Vincenzo')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Vincenzo</h3><span class="card-genre">K-Drama • Action</span></div>
+            </div>
+            <div class="content-card" data-title="descendants of the sun" data-genre="kdrama action" style="background-image: url('https://images.unsplash.com/photo-1496337589054-79de06edef0b?w=500');" onclick="playVideo('Descendants of the Sun')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Descendants of the Sun</h3><span class="card-genre">K-Drama • Action</span></div>
+            </div>
+            <div class="content-card" data-title="itaewon class" data-genre="kdrama" style="background-image: url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=500');" onclick="playVideo('Itaewon Class')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Itaewon Class</h3><span class="card-genre">K-Drama • Drama</span></div>
+            </div>
+
+            <!-- Sci-Fi / Action / Movies & Shows -->
+            <div class="content-card" data-title="interstellar" data-genre="sci-fi adventure" style="background-image: url('https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=500');" onclick="playVideo('Interstellar')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Interstellar</h3><span class="card-genre">Sci-Fi • Adventure</span></div>
+            </div>
+            <div class="content-card" data-title="the matrix" data-genre="action sci-fi thriller" style="background-image: url('https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=500');" onclick="playVideo('The Matrix')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>The Matrix</h3><span class="card-genre">Action • Sci-Fi</span></div>
+            </div>
+            <div class="content-card" data-title="stranger things" data-genre="sci-fi thriller fantasy" style="background-image: url('https://images.unsplash.com/photo-1618336753974-aae8e04506aa?w=500');" onclick="playVideo('Stranger Things')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Stranger Things</h3><span class="card-genre">Sci-Fi • Thriller</span></div>
+            </div>
+            <div class="content-card" data-title="breaking bad" data-genre="action thriller" style="background-image: url('https://images.unsplash.com/photo-1600573472591-ee6b68d14c68?w=500');" onclick="playVideo('Breaking Bad')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Breaking Bad</h3><span class="card-genre">Thriller • Drama</span></div>
+            </div>
+            <div class="content-card" data-title="inception" data-genre="sci-fi action thriller" style="background-image: url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=500');" onclick="playVideo('Inception')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Inception</h3><span class="card-genre">Sci-Fi • Action</span></div>
+            </div>
+            <div class="content-card" data-title="dune" data-genre="sci-fi adventure fantasy" style="background-image: url('https://images.unsplash.com/photo-1546552356-3ac1603517dc?w=500');" onclick="playVideo('Dune')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Dune</h3><span class="card-genre">Sci-Fi • Adventure</span></div>
+            </div>
+            <div class="content-card" data-title="the grand budapest hotel" data-genre="comedy adventure" style="background-image: url('https://images.unsplash.com/photo-1517840901100-8179e982acb7?w=500');" onclick="playVideo('The Grand Budapest Hotel')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>The Grand Budapest Hotel</h3><span class="card-genre">Comedy • Adventure</span></div>
+            </div>
+            <div class="content-card" data-title="guardians of the galaxy" data-genre="action sci-fi comedy" style="background-image: url('https://images.unsplash.com/photo-1534447677768-be436bb09401?w=500');" onclick="playVideo('Guardians of the Galaxy')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Guardians of the Galaxy</h3><span class="card-genre">Action • Comedy</span></div>
+            </div>
+            <div class="content-card" data-title="the witcher" data-genre="action fantasy adventure" style="background-image: url('https://images.unsplash.com/photo-1519074069444-1ba4fff66d16?w=500');" onclick="playVideo('The Witcher')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>The Witcher</h3><span class="card-genre">Action • Fantasy</span></div>
+            </div>
+            <div class="content-card" data-title="mad max: fury road" data-genre="action adventure sci-fi" style="background-image: url('https://images.unsplash.com/photo-1496060169243-453fde45943b?w=500');" onclick="playVideo('Mad Max: Fury Road')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Mad Max: Fury Road</h3><span class="card-genre">Action • Sci-Fi</span></div>
+            </div>
+            <div class="content-card" data-title="parasite" data-genre="thriller comedy" style="background-image: url('https://images.unsplash.com/photo-1481016570479-9e3241d7d6f5?w=500');" onclick="playVideo('Parasite')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Parasite</h3><span class="card-genre">Thriller • Comedy</span></div>
+            </div>
+            <div class="content-card" data-title="avengers: endgame" data-genre="action sci-fi" style="background-image: url('https://images.unsplash.com/photo-1561149877-84d2572ca307?w=500');" onclick="playVideo('Avengers: Endgame')">
+                <i class="fas fa-play-circle play-icon"></i><div class="overlay"><h3>Avengers: Endgame</h3><span class="card-genre">Action • Sci-Fi</span></div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- 1. Video Player Logic ---
+        function playVideo(title) {
+            document.getElementById('nowPlayingTitle').innerText = title;
+            document.getElementById('videoPlayer').classList.add('active');
+            document.body.style.overflow = 'hidden'; // Stop background scrolling
+        }
+
+        function closeVideo() {
+            document.getElementById('videoPlayer').classList.remove('active');
+            document.body.style.overflow = 'auto'; // Restore scrolling
+        }
+
+        // --- 2. Menu Toggle ---
+        function toggleMenu() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        window.addEventListener('scroll', () => {
+            const navbar = document.getElementById('navbar');
+            window.scrollY > 50 ? navbar.classList.add('scrolled') : navbar.classList.remove('scrolled');
+        });
+
+        // --- 3. Modal & Sign Up Logic ---
+        const modal = document.getElementById('signupModal');
+        
+        function openModal() { modal.classList.add('active'); }
+        function closeModal() { modal.classList.remove('active'); }
+
+        document.getElementById('signupForm').addEventListener('submit', function(e) {
+            e.preventDefault(); 
+            
+            const username = document.getElementById('usernameInput').value;
+            const email = document.getElementById('emailInput').value;
+            const errorMsg = document.getElementById('emailError');
+
+            if (!email.toLowerCase().endsWith('@gmail.com')) {
+                errorMsg.style.display = 'block';
+                return;
+            }
+            
+            errorMsg.style.display = 'none';
+
+            // Username Update
+            document.getElementById('header-user-btn').innerText = username;
+            document.getElementById('header-user-btn').onclick = null; 
+            document.getElementById('sidebar-username').innerText = username;
+            
+            closeModal();
+            this.reset(); 
+        });
+
+        // --- 4. Filtering Logic (Search + Genre) ---
+        const searchInput = document.getElementById('searchInput');
+        const genreSelect = document.getElementById('genreSelect');
+        const cards = document.querySelectorAll('.content-card');
+
+        function filterContent() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const selectedGenre = genreSelect.value.toLowerCase();
+
+            cards.forEach(card => {
+                const title = card.getAttribute('data-title');
+                const genres = card.getAttribute('data-genre');
+
+                const matchesSearch = title.includes(searchTerm);
+                const matchesGenre = (selectedGenre === 'all' || genres.includes(selectedGenre));
+
+                if (matchesSearch && matchesGenre) {
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+        }
+
+        searchInput.addEventListener('input', filterContent);
+        genreSelect.addEventListener('change', filterContent);
+
+    </script>
+</body>
+</html>
